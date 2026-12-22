@@ -44,12 +44,46 @@ for spec in "$@"; do
   ROOTS+=("${spec#*=}")
 done
 
-# Pass 1: du on every disk at once. -x: stay on this filesystem. -k: allocated KiB.
-# -0: NUL-separated, so odd names can't break parsing.
+# On ZFS every dataset is its own filesystem, and Unraid makes a dataset for each share on a ZFS
+# pool, so staying on one filesystem would leave the shares out. For a ZFS root, du and find
+# cross filesystems, but only into datasets of the same pool that have a normal mountpoint.
+# Everything else mounted below the root is left out, and so are the .zfs snapshot folders.
+# Sets SCAN_ZFS (0 or 1) and SCAN_SKIP (the mountpoints to leave out, as escaped patterns).
+plan_scan() {
+  local root=$1 source target pool datasets name mountpoint
+  SCAN_ZFS=0
+  SCAN_SKIP=()
+  [ "$(stat -f -c %T "$root")" = zfs ] && command -v zfs > /dev/null || return 0
+  pool=$(df --output=source "$root" | tail -n 1)
+  pool=${pool%%/*}
+  datasets=$(zfs list -H -t filesystem -o name,mountpoint -r "$pool") || return 0
+  declare -A own=()
+  while IFS=$'\t' read -r name mountpoint; do
+    case "$mountpoint" in /*) own["$name $mountpoint"]=1 ;; esac
+  done <<< "$datasets"
+  while read -r source target _; do
+    # /proc/self/mounts writes spaces and the like as octal escapes.
+    printf -v source %b "$source"
+    printf -v target %b "$target"
+    [[ "$target" == "$root"/* ]] || continue
+    [ -n "${own["$source $target"]:-}" ] && continue
+    SCAN_SKIP+=("$(printf '%s' "$target" | sed 's/[][*?\\]/\\&/g')")
+  done < /proc/self/mounts
+  SCAN_ZFS=1
+}
+
+# Pass 1: du on every disk at once. -x: stay on this filesystem (see plan_scan for ZFS).
+# -k: allocated KiB. -0: NUL-separated, so odd names can't break parsing.
 echo folders > "$OUT/phase"
 for i in "${!NAMES[@]}"; do
   (
-    $LOW_PRIORITY du -x -k -0 "${ROOTS[$i]}" > "$OUT/raw.${NAMES[$i]}.du0" 2> "$OUT/err.${NAMES[$i]}"
+    plan_scan "${ROOTS[$i]}"
+    LIMIT=(-x)
+    if [ "$SCAN_ZFS" = 1 ]; then
+      LIMIT=(--exclude=.zfs)
+      for skip in "${SCAN_SKIP[@]}"; do LIMIT+=("--exclude=$skip"); done
+    fi
+    $LOW_PRIORITY du "${LIMIT[@]}" -k -0 "${ROOTS[$i]}" > "$OUT/raw.${NAMES[$i]}.du0" 2> "$OUT/err.${NAMES[$i]}"
     echo $? > "$OUT/status.${NAMES[$i]}"
   ) &
 done
@@ -112,7 +146,14 @@ fi
 echo files > "$OUT/phase"
 for i in "${!NAMES[@]}"; do
   (
-    $LOW_PRIORITY find "${ROOTS[$i]}" -xdev -type f -printf "%b\t%s\t%T@\t${NAMES[$i]}\t%P\0" 2> /dev/null \
+    plan_scan "${ROOTS[$i]}"
+    LIMIT=(-xdev)
+    if [ "$SCAN_ZFS" = 1 ]; then
+      LIMIT=("(" -name .zfs)
+      for skip in "${SCAN_SKIP[@]}"; do LIMIT+=(-o -path "$skip"); done
+      LIMIT+=(")" -prune -o)
+    fi
+    $LOW_PRIORITY find "${ROOTS[$i]}" "${LIMIT[@]}" -type f -printf "%b\t%s\t%T@\t${NAMES[$i]}\t%P\0" 2> /dev/null \
       | LC_ALL=C sort -z -T "$OUT" -t $'\t' -k1,1nr \
       | head -z -n "$LARGEST_FILES" > "$OUT/files.${NAMES[$i]}"
   ) &

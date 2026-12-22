@@ -68,6 +68,9 @@ That puts every folder's direct children in one contiguous block, which `lib.php
 binary search, so drilling into any folder costs a few file seeks, not a rescan.
 Files inside the folder you are viewing are listed live.
 
+On ZFS every dataset is its own filesystem, so there the scan also goes into the datasets of the same pool
+instead of using `-x`. Snapshots and anything else mounted below the target are left out.
+
 A user share (`/mnt/user/<share>`) is scanned on each disk and pool that has a `<share>` folder,
 in parallel, instead of through the slower `/mnt/user` layer. The per-disk results are merged,
 and every index line also records how much of that folder is on each disk.
