@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name        "spacelens">
 <!ENTITY author      "dkarzon">
-<!ENTITY version     "2026.11.11">
+<!ENTITY version     "2027.01.01">
 <!ENTITY launch      "Settings/Spacelens">
 <!ENTITY github      "dkarzon/spacelens">
 <!ENTITY pluginURL   "https://raw.githubusercontent.com/&github;/main/&name;.plg">
@@ -10,7 +10,7 @@
 <!ENTITY emhttpLOC   "/usr/local/emhttp/plugins/&name;">
 <!ENTITY packageFile "&name;-&version;-x86_64-1.txz">
 <!ENTITY packageURL  "https://github.com/&github;/releases/download/&version;/&packageFile;">
-<!ENTITY packageSHA  "1b077f6528020c566b8e2a7eb019c88a79839b125dc981e5865b7bcdcd79113a">
+<!ENTITY packageSHA  "421cc77e0f233ed5042d05873fd82aec7e935ce1901b8425d9ebb0e884e8b7c8">
 ]>
 
 <PLUGIN name="&name;"
