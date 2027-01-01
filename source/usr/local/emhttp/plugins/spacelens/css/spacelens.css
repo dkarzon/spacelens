@@ -95,6 +95,17 @@
 #spacelens .sl-sep { opacity: 0.5; }
 #spacelens .sl-folder-total { margin: 4px 0 8px; }
 
+/* Link out to Unraid's file browser; on table rows it shows on hover */
+#spacelens .sl-browse { color: inherit; margin-left: 6px; opacity: 0.5; font-weight: normal; text-decoration: none; }
+#spacelens .sl-browse .fa { width: auto; opacity: 1; }
+#spacelens .sl-browse:hover,
+#spacelens .sl-browse:focus-visible { opacity: 1; color: var(--sl-accent); }
+#spacelens .sl-table .sl-browse { opacity: 0; }
+#spacelens .sl-table tr:hover .sl-browse { opacity: 0.5; }
+#spacelens .sl-table tr:hover .sl-browse:hover,
+#spacelens .sl-table .sl-browse:focus-visible { opacity: 1; }
+@media (hover: none) { #spacelens .sl-table .sl-browse { opacity: 0.5; } }
+
 #spacelens .sl-table { width: 100%; border-collapse: collapse; }
 #spacelens .sl-table th,
 #spacelens .sl-table td { padding: 6px 8px; border-bottom: 1px solid var(--sl-border); text-align: left; }

@@ -372,7 +372,19 @@
         ? `<span>${esc(name)}</span>`
         : `<button type="button" class="sl-link" data-dir="${esc(dir)}">${esc(name)}</button>`);
     });
-    return crumbs.join('<span class="sl-sep">/</span>');
+    return crumbs.join('<span class="sl-sep">/</span>') + browseLink(state.dir);
+  }
+
+  // Unraid's own file browser at a folder of the current target (relative dir), in a new tab.
+  function browseUrl(dir) {
+    const abs = dir ? `${state.target.path}/${dir}` : state.target.path;
+    const encoded = abs.split('/').map(encodeURIComponent).join('/');
+    const tab = state.target.kind === 'share' ? 'Shares' : 'Main';
+    return `/${tab}/Browse?dir=${encoded}`;
+  }
+
+  function browseLink(dir) {
+    return `<a class="sl-browse" href="${esc(browseUrl(dir))}" target="_blank" rel="noopener" title="Open in Unraid's file browser"><i class="fa fa-external-link"></i></a>`;
   }
 
   function sortedRows(rows) {
@@ -405,7 +417,7 @@
   function renderRow(row, total) {
     const icon = { dir: 'fa-folder', file: 'fa-file-o', other: 'fa-ellipsis-h', gone: 'fa-folder-o' }[row.type];
     const name = row.type === 'dir'
-      ? `<button type="button" class="sl-link" data-dir="${esc(joinDir(state.dir, row.name))}">${esc(row.name)}</button>`
+      ? `<button type="button" class="sl-link" data-dir="${esc(joinDir(state.dir, row.name))}">${esc(row.name)}</button>${browseLink(joinDir(state.dir, row.name))}`
       : `<span class="${row.type === 'other' || row.type === 'gone' ? 'sl-muted' : ''}">${esc(row.name)}</span>`;
     // The scan counts a hard-linked file's space once, wherever it found it first,
     // so these rows can add up to more than the folder total.

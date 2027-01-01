@@ -24,6 +24,9 @@
 
 <CHANGES>
 ### &version;
+- Open any folder in Unraid's file browser: a link at the end of the breadcrumbs opens the current folder, and each folder row has one too (shown on hover). Opens in a new tab.
+
+### 2026.11.11 and earlier
 - Scan history: the last few scans are kept (HISTORY_KEEP). Compare with any of them: a Change column, deleted folders, and a treemap coloured by growth.
 - Growth tab: the folders where growth actually happened, anywhere below the current folder.
 - Scheduled scans (daily or weekly) with an optional Unraid notification when a target grows by more than a set amount.
